@@ -22,6 +22,9 @@ claims, the pages R3 retrieved for them, and 200k random pages. Because the gold
 in it, R4 is not a like-for-like win over R3. What it shows is that dense sentence search ranks
 evidence well: growing the corpus 7x (28.5k to 208k pages) costs only 2.7 points of doc R@5.
 
+The title match fix in PR 42 (#36) came after all experiments, so every row above uses the
+retriever without it. With the fix, R3 on val 2000 is 0.806 / 0.711; only the app uses it.
+
 ## Verification (Sravani)
 
 | ID  | Model                                 | Train evidence              | Test evidence             | Acc           | Macro F1 | FEVER          |
