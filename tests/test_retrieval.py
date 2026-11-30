@@ -347,3 +347,34 @@ def test_parse_shard():
     for bad in ("0/4", "5/4", "2", "a/b"):
         with pytest.raises(ValueError):
             parse_shard(bad)
+
+
+class _TitleStore:
+    """Just enough of WikiStore for title matching."""
+
+    def __init__(self, keys):
+        self.keys = keys
+
+    def pages_by_title_key(self, key):
+        return list(self.keys.get(key, []))
+
+
+def test_title_match_drops_leading_article_for_bracket_only_names():
+    # issue #36: "The Great Wall of China" is only the Kafka book
+    store = _TitleStore(
+        {
+            "the great wall of china": ["The_Great_Wall_of_China_-LRB-short_story-RRB-"],
+            "great wall of china": ["Great_Wall_of_China"],
+            "the beatles": ["The_Beatles"],
+            "beatles": ["Beatles_-LRB-film-RRB-"],
+        }
+    )
+    r = Retriever(store)
+    groups = r.title_match_groups("The Great Wall of China is visible from space.")
+    # both names keep a slot, since sometimes the "(...)" page is the right one
+    assert groups == [
+        ["The_Great_Wall_of_China_-LRB-short_story-RRB-"],
+        ["Great_Wall_of_China"],
+    ]
+    # a name with a plain page keeps it and is not looked up again without "The"
+    assert r.title_match_groups("The Beatles were a band.") == [["The_Beatles"]]

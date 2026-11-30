@@ -18,6 +18,7 @@ from factlens.retrieval.text import is_disambiguated, title_candidates, tokenize
 
 SENT_RANKERS = ("bm25", "dense", "hybrid")
 DISAMBIG_PAGE = "-LRB-disambiguation-RRB-"
+LEADING_ARTICLES = {"the", "a", "an"}
 
 # takes a list of texts, returns one L2-normalized vector per text
 Encoder = Callable[[list[str]], np.ndarray]
@@ -113,9 +114,19 @@ class Retriever:
             if taken.intersection(range(start, end)):
                 continue
             pages = self.store.pages_by_title_key(key)
-            if pages:
-                taken.update(range(start, end))
-                new = [p for p in pages if p not in seen]
+            if not pages:
+                continue
+            taken.update(range(start, end))
+            found = [pages]
+            if all(is_disambiguated(p) for p in pages):
+                # "The Great Wall of China" only matches the Kafka book, while the
+                # article is "Great Wall of China" (issue #36). Keep both names, since
+                # sometimes the "(...)" page is the right one, like The Dark Knight (film)
+                article, _, rest = key.partition(" ")
+                if article in LEADING_ARTICLES and rest:
+                    found.append(self.store.pages_by_title_key(rest))
+            for g in found:
+                new = [p for p in g if p not in seen]
                 if new:
                     seen.update(new)
                     groups.append(new)
