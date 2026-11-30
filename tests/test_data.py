@@ -27,6 +27,7 @@ def test_parse_lines_skips_empty_and_drops_links():
 def test_format_evidence_prefixes_title():
     assert format_evidence("Barack_Obama", "He was born in Honolulu.") == \
         "Barack Obama: He was born in Honolulu."
+    assert format_evidence("", "He was born in Honolulu.") == "He was born in Honolulu."
 
 
 def test_load_claims_dedupes_sets_and_handles_nei(claims):
