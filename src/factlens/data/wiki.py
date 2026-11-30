@@ -57,5 +57,10 @@ def parse_lines(lines_field: str) -> list[tuple[int, str]]:
 
 
 def format_evidence(page_id: str, sentence: str) -> str:
-    """Prepends the page title so pronouns in the sentence have a resolvable referent."""
+    """Prepends the page title so pronouns in the sentence have a resolvable referent.
+
+    Evidence without a known page, such as Symmetric FEVER rows, is returned unchanged.
+    """
+    if not page_id:
+        return sentence
     return f"{title_to_text(page_id)}: {sentence}"

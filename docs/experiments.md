@@ -24,19 +24,19 @@ evidence well: growing the corpus 7x (28.5k to 208k pages) costs only 2.7 points
 
 ## Verification (Sravani)
 
-| ID  | Model                       | Train evidence              | Test evidence      | Acc   | Macro F1 | FEVER          |
-| --- | --------------------------- | --------------------------- | ------------------ | ----- | -------- | -------------- |
-| E1  | TF-IDF + LR                 | None                        | None               | 0.547 | 0.548    | n/a            |
-| E2  | TF-IDF + LR                 | Matched gold                | Matched gold       | 0.575 | 0.573    | oracle         |
-| E3  | TF-IDF + LR                 | Matched gold                | Retrieved (hybrid) | 0.460 | 0.444    | 0.423          |
-| E3b | TF-IDF + LR                 | Matched gold                | Retrieved (bm25)   | 0.446 | 0.421    | 0.404          |
-| E4  | DeBERTa-v3-small            | None (claim only)           | None               | 0.632 | 0.624    | n/a            |
-| E5  | DeBERTa-v3-small            | Matched gold                | Matched gold       | 0.881 | 0.880    | 0.880 (oracle) |
-| E6  | DeBERTa-v3-small (E5 model) | Matched gold                | Retrieved (hybrid) | 0.426 | 0.371    | 0.414          |
-| E7  | DeBERTa-v3-small            | Matched gold plus retrieved | Retrieved (hybrid) | 0.753 | 0.749    | 0.634          |
-| E7g | DeBERTa-v3-small (E7 model) | Matched gold plus retrieved | Matched gold       | 0.871 | 0.870    | 0.870 (oracle) |
-| E8  | DeBERTa-v3-small from MNLI  |                             |                    |       |          | Not run yet    |
-| E9  | Symmetric FEVER             |                             |                    |       |          | Not run yet    |
+| ID  | Model                       | Train evidence              | Test evidence             | Acc           | Macro F1 | FEVER          |
+| --- | --------------------------- | --------------------------- | ------------------------- | ------------- | -------- | -------------- |
+| E1  | TF-IDF + LR                 | None                        | None                      | 0.547         | 0.548    | n/a            |
+| E2  | TF-IDF + LR                 | Matched gold                | Matched gold              | 0.575         | 0.573    | oracle         |
+| E3  | TF-IDF + LR                 | Matched gold                | Retrieved (hybrid)        | 0.460         | 0.444    | 0.423          |
+| E3b | TF-IDF + LR                 | Matched gold                | Retrieved (bm25)          | 0.446         | 0.421    | 0.404          |
+| E4  | DeBERTa-v3-small            | None (claim only)           | None                      | 0.632         | 0.624    | n/a            |
+| E5  | DeBERTa-v3-small            | Matched gold                | Matched gold              | 0.881         | 0.880    | 0.880 (oracle) |
+| E6  | DeBERTa-v3-small (E5 model) | Matched gold                | Retrieved (hybrid)        | 0.426         | 0.371    | 0.414          |
+| E7  | DeBERTa-v3-small            | Matched gold plus retrieved | Retrieved (hybrid)        | 0.753         | 0.749    | 0.634          |
+| E7g | DeBERTa-v3-small (E7 model) | Matched gold plus retrieved | Matched gold              | 0.871         | 0.870    | 0.870 (oracle) |
+| E8  | DeBERTa-v3-small from MNLI  |                             |                           |               |          | Not run yet    |
+| E9  | E4, E5, E7                  | As trained                  | Symmetric FEVER v0.2 test | see finding 8 |          | n/a            |
 
 DeBERTa runs: 2 epochs, lr 2e-5, batch 32 per device, 2x T4 on Kaggle. Models on the Hugging
 Face Hub: sravanikoshtu/factlens-e4, factlens-e5-matched, factlens-e7. All pair files used bm25
@@ -70,6 +70,13 @@ NEI evidence; the hybrid default from PR 32 applies only if pairs are rebuilt.
    FEVER NEI labels understate E7. Remaining model errors need closed-world or temporal
    inference ("used in Switzerland and Liechtenstein" implies not Finland). Retrieval misses
    come from misspelled names, disambiguation pages, and missing date sentences.
+8. Symmetric FEVER (E9, v0.2 test; Schuster et al., 2019). Each claim appears with evidence for
+   both labels, so claim wording alone cannot decide. Two-way accuracy (SUPPORTS versus REFUTES):
+   E4 claim only 0.500 (exactly chance, by construction), E5 0.847, E7 0.841. The evidence models'
+   accuracy comes from the evidence, not from claim artifacts, and training on retrieved evidence
+   (E7) does not increase reliance on claim cues. Three-way accuracy is lower (E5 0.629, E7 0.653)
+   because the models predict NOT ENOUGH INFO for 25 to 29% of pairs: the evidence has no page
+   title and often starts with a pronoun, so two-way accuracy is the measure reported.
 
 ## Limitations
 
