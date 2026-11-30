@@ -23,3 +23,11 @@ def test_pair_dataset_builds_title_prefixed_inputs():
     item = ds[0]
     assert len(ds) == 1 and item["labels"] == LABEL2ID[REFUTES]
     assert calls[0] == ("c", "Paris: Paris is a city.", "only_second", 64)
+
+def test_nli_head_order_maps_nli_labels_to_fever():
+    from factlens.models.train import nli_head_order
+
+    assert nli_head_order({0: "contradiction", 1: "entailment", 2: "neutral"}) == [1, 0, 2]
+    assert nli_head_order({"0": "ENTAILMENT", "1": "NEUTRAL", "2": "CONTRADICTION"}) == [0, 2, 1]
+    assert nli_head_order({0: "LABEL_0", 1: "LABEL_1"}) is None
+    assert nli_head_order(None) is None
