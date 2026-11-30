@@ -6,6 +6,7 @@ Example:
     python scripts/07_evaluate.py --model tfidf:checkpoints/E2_tfidf_gold_nei-random.joblib --pairs data/pairs/retrieved_test_bm25.jsonl --name E3_tfidf_gold_to_retrieved
 """
 
+import json
 from pathlib import Path
 
 from _common import base_parser, load_split, save_json
@@ -27,6 +28,11 @@ def main() -> None:
     args = p.parse_args()
 
     cfg = load_config(args.config)
+    info_path = Path(args.model, "run_info.json")
+    if info_path.exists():
+        trained_mode = json.loads(info_path.read_text(encoding="utf-8")).get("mode")
+        if trained_mode and trained_mode != args.mode:
+            raise SystemExit(f"{args.model} was trained with mode {trained_mode}, but --mode is {args.mode}.")
     pairs = list(read_jsonl(args.pairs))
     if args.model.startswith("tfidf:"):
         from factlens.models.baseline import TfidfBaseline

@@ -32,6 +32,9 @@ def main() -> None:
     args = p.parse_args()
 
     cfg = load_config(args.config)
+    base = args.base or cfg["model"]["base"]
+    if "fever" in base.lower():
+        raise SystemExit(f"{base} was trained on FEVER data and would leak test claims into training.")
     if args.epochs:
         cfg["model"]["epochs"] = args.epochs
     train_pairs = [row for path in args.train for row in read_jsonl(path)]

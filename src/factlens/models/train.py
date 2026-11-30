@@ -10,7 +10,7 @@ import json
 import math
 from pathlib import Path
 
-from factlens.labels import ID2LABEL, LABEL2ID, LABELS
+from factlens.labels import ID2LABEL, LABEL2ID, LABELS, NEI, REFUTES, SUPPORTS
 from factlens.models.inputs import model_inputs
 
 
@@ -30,6 +30,24 @@ class PairDataset:
         return enc
 
 
+NLI_TO_FEVER = {"entailment": SUPPORTS, "contradiction": REFUTES, "neutral": NEI}
+
+
+def nli_head_order(base_id2label: dict | None) -> list[int] | None:
+    """Returns the row order that maps an NLI head onto SUPPORTS, REFUTES, NOT ENOUGH INFO.
+
+    NLI checkpoints such as cross-encoder/nli-deberta-v3-small order their labels as
+    contradiction, entailment, neutral. That head has the same shape as the FEVER head, so it is
+    loaded unchanged, and without reordering SUPPORTS would start from the contradiction weights.
+    Returns None when the checkpoint has no NLI head, for example a plain pretrained encoder.
+    """
+    names = {int(i): str(n).lower() for i, n in (base_id2label or {}).items()}
+    if sorted(names.values()) != sorted(NLI_TO_FEVER):
+        return None
+    fever_to_row = {NLI_TO_FEVER[name]: row for row, name in names.items()}
+    return [fever_to_row[label] for label in LABELS]
+
+
 def class_weights(pairs: list[dict]) -> list[float]:
     """Returns inverse-frequency class weights, normalized to mean 1, in LABELS order."""
     counts = [sum(p["label"] == lab for p in pairs) for lab in LABELS]
@@ -44,9 +62,8 @@ def train(train_pairs: list[dict], val_pairs: list[dict], output_dir: str, cfg: 
     import numpy as np
     import torch
     from sklearn.metrics import accuracy_score, f1_score
-    from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
+    from transformers import (AutoConfig, AutoModelForSequenceClassification, AutoTokenizer,
                               DataCollatorWithPadding, Trainer, TrainingArguments, set_seed)
-
     m = cfg["model"]
     base = base or m["base"]
     set_seed(m["seed"])
@@ -57,6 +74,12 @@ def train(train_pairs: list[dict], val_pairs: list[dict], output_dir: str, cfg: 
         ignore_mismatched_sizes=True,  # Allows starting from an NLI head with different labels.
         dtype=torch.float32,
     )
+    # Maps an NLI head onto the FEVER labels; plain encoders get a fresh head and are unaffected.
+    head_order = nli_head_order(AutoConfig.from_pretrained(base).id2label)
+    if head_order is not None:
+        with torch.no_grad():
+            model.classifier.weight.copy_(model.classifier.weight[head_order].clone())
+            model.classifier.bias.copy_(model.classifier.bias[head_order].clone())
     weights = torch.tensor(class_weights(train_pairs), dtype=torch.float) if use_class_weights else None
     # transformers 5 removed warmup_ratio, so the ratio is converted to a step count.
     n_devices = max(torch.cuda.device_count(), 1)
@@ -112,6 +135,6 @@ def train(train_pairs: list[dict], val_pairs: list[dict], output_dir: str, cfg: 
     run_info = {"base": base, "mode": mode, "class_weights": use_class_weights,
                 "n_train": len(train_pairs), "n_val": len(val_pairs),
                 "train_sources": sorted({p.get("evidence_source", "?") for p in train_pairs}),
-                "config": m, "val_metrics": metrics}
+                "nli_head_order": head_order, "config": m, "val_metrics": metrics}
     Path(output_dir, "run_info.json").write_text(json.dumps(run_info, indent=2), encoding="utf-8")
     return run_info
