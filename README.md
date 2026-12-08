@@ -31,9 +31,12 @@ of fine-tuned transformers for claim verification, beyond what claim wording alo
 | 5    | 05_train_baselines.py       | Sravani | TF-IDF and Logistic Regression results         |
 | 6    | 06_train_transformer.py     | Sravani | DeBERTa checkpoints (Kaggle or Colab GPU)      |
 | 7    | 07_evaluate.py              | Sravani | Accuracy, macro F1, FEVER score, error buckets |
-| 8    | 08_faiss_dense_retrieval.py | Trisha  | Dense-only FAISS comparison                    |
+| 8    | 08_faiss_retrieval.py       | Trisha  | Dense-only FAISS comparison                    |
 | 9    | 09_eval_symmetric.py        | Sravani | Symmetric FEVER robustness                     |
 | 10   | 10_results_table.py         | Shared  | outputs/results.md                             |
+| 11   | 11_sample_errors.py         | Sravani | Model error sample for manual analysis         |
+| 12   | 12_retrieval_errors.py      | Trisha  | Retrieval miss groups and sample               |
+| 13   | 13_plot_confusion.py        | Trisha  | docs/figures/confusion_e7.png                  |
 
 App (downloads the E7 model once, then runs fully offline on CPU):
 
@@ -60,7 +63,47 @@ App (downloads the E7 model once, then runs fully offline on CPU):
 
 ## Results
 
-To be filled from outputs/results.md at v1.0.0.
+All numbers are on the test split (19,998 claims) unless marked val. The full tables and
+findings are in [docs/experiments.md](docs/experiments.md).
+
+Retrieval (recall of the gold evidence in the top 5):
+
+| Setup                              | doc R@5     | sent R@5    |
+| ---------------------------------- | ----------- | ----------- |
+| BM25 only, no title match (R0)     | 0.496 (val) | 0.429 (val) |
+| Title match plus BM25 (R1)         | 0.818       | 0.677       |
+| Title match plus hybrid ranking (R3, used) | 0.818 | 0.748     |
+| FAISS dense-only on a subcorpus (R4) | 0.893 (val) | 0.758 (val) |
+
+Verification:
+
+| Model                                   | Evidence at test time | Acc   | Macro F1 | FEVER |
+| --------------------------------------- | --------------------- | ----- | -------- | ----- |
+| TF-IDF + LR, claim only (E1)            | None                  | 0.547 | 0.548    | n/a   |
+| DeBERTa-v3-small, claim only (E4)       | None                  | 0.632 | 0.624    | n/a   |
+| DeBERTa-v3-small, trained on gold (E6)  | Retrieved             | 0.426 | 0.371    | 0.414 |
+| DeBERTa-v3-small, gold plus retrieved (E7, in the app) | Retrieved | 0.753 | 0.749 | 0.634 |
+| Same, starting from MNLI (E8)           | Retrieved             | 0.755 | 0.750    | 0.634 |
+| E7 with gold evidence (oracle)          | Gold                  | 0.871 | 0.870    | 0.870 |
+
+Confusion matrix for E7 on retrieved test evidence:
+
+![E7 confusion matrix](docs/figures/confusion_e7.png)
+
+Most mistakes involve NOT ENOUGH INFO. A quarter of NEI claims are called SUPPORTED, often
+because the retrieved sentences are on topic, and 17% of REFUTES claims come out as NEI when
+the refuting sentence wasn't retrieved.
+
+What we found:
+
+- Claim wording alone gets 0.63, well above chance (0.33), so FEVER claims leak a lot. On
+  Symmetric FEVER the claim-only model drops to exactly 0.50, while E7 keeps 0.84.
+- Training only on gold evidence breaks on retrieved evidence (E6). Mixing in retrieved
+  evidence during training (E7) fixes it.
+- Starting from an NLI model (E8) didn't help at our data size.
+- Retrieval is the main limit. With sent R@5 at 0.748 the best possible FEVER score is about
+  0.83, and E7 gets 0.634. See [docs/retrieval_errors.md](docs/retrieval_errors.md) for
+  where retrieval fails.
 
 ## Limitations
 
