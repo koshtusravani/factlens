@@ -85,7 +85,7 @@ used bm25 NEI evidence; the hybrid default from PR 32 applies only if pairs are 
 9. NLI initialization (E8: same data and settings as E7, starting from
    cross-encoder/nli-deberta-v3-small with the head remapped to the FEVER labels). On FEVER the
    two models are indistinguishable (retrieved: acc 0.755 versus 0.753, FEVER 0.634 for both;
-   gold: 0.871 for both), so with about 210k training pairs, MNLI pretraining adds nothing
+   gold: 0.871 for both), so with about 276k training pairs, MNLI pretraining adds nothing
    measurable. On Symmetric FEVER, E8 predicts NOT ENOUGH INFO less often (20.8% versus 25.1%),
    which raises its three-way accuracy from 0.653 to 0.704, plausibly because MNLI's single
    sentence pairs match that format. Its two-way gain (0.855 versus 0.841) is within about one
