@@ -21,22 +21,21 @@ of fine-tuned transformers for claim verification, beyond what claim wording alo
 
 ## Pipeline
 
-| Step | Script                      | Owner   | Output                                         |
-| ---- | --------------------------- | ------- | ---------------------------------------------- |
-| 0    | 00_download_data.py         | Trisha  | data/fever, data/wiki-pages                    |
-| 1    | 01_make_splits.py           | Sravani | splits/val_ids.txt (committed)                 |
-| 2    | 02_build_wiki_db.py         | Trisha  | indexes/wiki.db                                |
-| 3    | 03_run_retrieval.py         | Trisha  | Retrieved pairs and retrieval metrics          |
-| 4    | 04_build_gold_pairs.py      | Sravani | Gold pairs with sampled NEI evidence           |
-| 5    | 05_train_baselines.py       | Sravani | TF-IDF and Logistic Regression results         |
-| 6    | 06_train_transformer.py     | Sravani | DeBERTa checkpoints (Kaggle or Colab GPU)      |
-| 7    | 07_evaluate.py              | Sravani | Accuracy, macro F1, FEVER score, error buckets |
-| 8    | 08_faiss_retrieval.py       | Trisha  | Dense-only FAISS comparison                    |
-| 9    | 09_eval_symmetric.py        | Sravani | Symmetric FEVER robustness                     |
-| 10   | 10_results_table.py         | Shared  | outputs/results.md                             |
-| 11   | 11_sample_errors.py         | Sravani | Model error sample for manual analysis         |
-| 12   | 12_retrieval_errors.py      | Trisha  | Retrieval miss groups and sample               |
-| 13   | 13_plot_confusion.py        | Trisha  | docs/figures/confusion_e7.png                  |
+| Step | Script                  | Owner   | Output                                         |
+| ---- | ----------------------- | ------- | ---------------------------------------------- |
+| 0    | 00_download_data.py     | Trisha  | data/fever, data/wiki-pages                    |
+| 1    | 01_make_splits.py       | Sravani | splits/val_ids.txt (committed)                 |
+| 2    | 02_build_wiki_db.py     | Trisha  | indexes/wiki.db                                |
+| 3    | 03_run_retrieval.py     | Trisha  | Retrieved pairs and retrieval metrics          |
+| 4    | 04_build_gold_pairs.py  | Sravani | Gold pairs with sampled NEI evidence           |
+| 5    | 05_train_baselines.py   | Sravani | TF-IDF and Logistic Regression results         |
+| 6    | 06_train_transformer.py | Sravani | DeBERTa checkpoints (Kaggle or Colab GPU)      |
+| 7    | 07_evaluate.py          | Sravani | Accuracy, macro F1, FEVER score, error buckets |
+| 8    | 08_faiss_retrieval.py   | Trisha  | Dense-only FAISS comparison                    |
+| 9    | 09_eval_symmetric.py    | Sravani | Symmetric FEVER robustness                     |
+| 11   | 11_sample_errors.py     | Sravani | Model error sample for manual analysis         |
+| 12   | 12_retrieval_errors.py  | Trisha  | Retrieval miss groups and sample               |
+| 13   | 13_plot_confusion.py    | Trisha  | docs/figures/confusion_e7.png                  |
 
 App (downloads the E7 model once, then runs fully offline on CPU):
 
@@ -68,23 +67,23 @@ findings are in [docs/experiments.md](docs/experiments.md).
 
 Retrieval (recall of the gold evidence in the top 5):
 
-| Setup                              | doc R@5     | sent R@5    |
-| ---------------------------------- | ----------- | ----------- |
-| BM25 only, no title match (R0)     | 0.496 (val) | 0.429 (val) |
-| Title match plus BM25 (R1)         | 0.818       | 0.677       |
-| Title match plus hybrid ranking (R3, used) | 0.818 | 0.748     |
-| FAISS dense-only on a subcorpus (R4) | 0.893 (val) | 0.758 (val) |
+| Setup                                      | doc R@5     | sent R@5    |
+| ------------------------------------------ | ----------- | ----------- |
+| BM25 only, no title match (R0)             | 0.496 (val) | 0.429 (val) |
+| Title match plus BM25 (R1)                 | 0.818       | 0.677       |
+| Title match plus hybrid ranking (R3, used) | 0.818       | 0.748       |
+| FAISS dense-only on a subcorpus (R4)       | 0.893 (val) | 0.758 (val) |
 
 Verification:
 
-| Model                                   | Evidence at test time | Acc   | Macro F1 | FEVER |
-| --------------------------------------- | --------------------- | ----- | -------- | ----- |
-| TF-IDF + LR, claim only (E1)            | None                  | 0.547 | 0.548    | n/a   |
-| DeBERTa-v3-small, claim only (E4)       | None                  | 0.632 | 0.624    | n/a   |
-| DeBERTa-v3-small, trained on gold (E6)  | Retrieved             | 0.426 | 0.371    | 0.414 |
-| DeBERTa-v3-small, gold plus retrieved (E7, in the app) | Retrieved | 0.753 | 0.749 | 0.634 |
-| Same, starting from MNLI (E8)           | Retrieved             | 0.755 | 0.750    | 0.634 |
-| E7 with gold evidence (oracle)          | Gold                  | 0.871 | 0.870    | 0.870 |
+| Model                                                  | Evidence at test time | Acc   | Macro F1 | FEVER |
+| ------------------------------------------------------ | --------------------- | ----- | -------- | ----- |
+| TF-IDF + LR, claim only (E1)                           | None                  | 0.547 | 0.548    | n/a   |
+| DeBERTa-v3-small, claim only (E4)                      | None                  | 0.632 | 0.624    | n/a   |
+| DeBERTa-v3-small, trained on gold (E6)                 | Retrieved             | 0.426 | 0.371    | 0.414 |
+| DeBERTa-v3-small, gold plus retrieved (E7, in the app) | Retrieved             | 0.753 | 0.749    | 0.634 |
+| Same, starting from MNLI (E8)                          | Retrieved             | 0.755 | 0.750    | 0.634 |
+| E7 with gold evidence (oracle)                         | Gold                  | 0.871 | 0.870    | 0.870 |
 
 Confusion matrix for E7 on retrieved test evidence:
 
