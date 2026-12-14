@@ -33,7 +33,6 @@ of fine-tuned transformers for claim verification, beyond what claim wording alo
 | 7    | 07_evaluate.py          | Sravani | Accuracy, macro F1, FEVER score, error buckets |
 | 8    | 08_faiss_retrieval.py   | Trisha  | Dense-only FAISS comparison                    |
 | 9    | 09_eval_symmetric.py    | Sravani | Symmetric FEVER robustness                     |
-| 10   | 10_results_table.py     | Shared  | outputs/results.md                             |
 | 11   | 11_sample_errors.py     | Sravani | Model error sample for manual analysis         |
 | 12   | 12_retrieval_errors.py  | Trisha  | Retrieval miss groups and sample               |
 | 13   | 13_plot_confusion.py    | Trisha  | docs/figures/confusion_e7.png                  |
