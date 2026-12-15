@@ -37,10 +37,12 @@ of fine-tuned transformers for claim verification, beyond what claim wording alo
 | 12   | 12_retrieval_errors.py  | Trisha  | Retrieval miss groups and sample               |
 | 13   | 13_plot_confusion.py    | Trisha  | docs/figures/confusion_e7.png                  |
 
-App (downloads the E7 model once, then runs fully offline on CPU):
+Demo and app (download the E7 model once; both then run fully offline on CPU):
 
     hf download sravanikoshtu/factlens-e7 --local-dir checkpoints/factlens-e7
-    streamlit run app/streamlit_app.py
+    python demo.py                       (three example claims in the terminal)
+    python demo.py "Your claim here."    (any claim; add --interactive to type several)
+    streamlit run app/streamlit_app.py   (web interface)
 
 ## Design decisions
 
